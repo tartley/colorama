@@ -93,6 +93,26 @@ class WinTermTest(TestCase):
         self.assertEqual(term.set_console.called, True)
 
     @patch('colorama.winterm.win32')
+    def testEraseToBeginningIncludesCursor(self, mockWin32):
+        info = mockWin32.GetConsoleScreenBufferInfo.return_value
+        info.wAttributes = 7
+        info.dwSize.X, info.dwSize.Y = 80, 25
+        info.dwCursorPosition.X, info.dwCursorPosition.Y = 0, 2
+        mockWin32.COORD.side_effect = lambda x, y: (x, y)
+        term = WinTerm()
+
+        for erase, start, count in (
+            (term.erase_line, (0, 2), 1),
+            (term.erase_screen, (0, 0), 161),
+        ):
+            with self.subTest(erase=erase.__name__):
+                erase(1)
+                mockWin32.FillConsoleOutputCharacter.assert_called_with(
+                    mockWin32.STDOUT, ' ', count, start)
+                mockWin32.FillConsoleOutputAttribute.assert_called_with(
+                    mockWin32.STDOUT, 7, count, start)
+
+    @patch('colorama.winterm.win32')
     def testSetConsole(self, mockWin32):
         mockAttr = Mock()
         mockAttr.wAttributes = 0
