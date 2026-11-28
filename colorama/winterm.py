@@ -131,7 +131,7 @@ class WinTerm:
             cells_to_erase = cells_in_screen - cells_before_cursor
         elif mode == 1:
             from_coord = win32.COORD(0, 0)
-            cells_to_erase = cells_before_cursor
+            cells_to_erase = cells_before_cursor + 1
         elif mode == 2:
             from_coord = win32.COORD(0, 0)
             cells_to_erase = cells_in_screen
@@ -159,7 +159,7 @@ class WinTerm:
             cells_to_erase = csbi.dwSize.X - csbi.dwCursorPosition.X
         elif mode == 1:
             from_coord = win32.COORD(0, csbi.dwCursorPosition.Y)
-            cells_to_erase = csbi.dwCursorPosition.X
+            cells_to_erase = csbi.dwCursorPosition.X + 1
         elif mode == 2:
             from_coord = win32.COORD(0, csbi.dwCursorPosition.Y)
             cells_to_erase = csbi.dwSize.X
