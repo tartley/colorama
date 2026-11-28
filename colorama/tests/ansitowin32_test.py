@@ -198,15 +198,22 @@ class AnsiToWin32Test(TestCase):
         stream = AnsiToWin32(Mock())
         data = {
             '':               (0,),
-            ';;':             (0,),
+            ';;':             (0, 0, 0),
             '2':              (2,),
-            ';;002;;':        (2,),
+            ';;002;;':        (0, 0, 2, 0, 0),
             '0;1':            (0, 1),
-            ';;003;;456;;':   (3, 456),
+            ';;003;;456;;':   (0, 0, 3, 0, 456, 0, 0),
             '11;22;33;44;55': (11, 22, 33, 44, 55),
         }
         for datum, expected in data.items():
             self.assertEqual(stream.extract_params('m', datum), expected)
+
+    def testEmptySgrFieldResetsBetweenColors(self):
+        stream = AnsiToWin32(StringIO(), convert=True)
+        calls = Mock()
+        stream.win32_calls = {31: (calls.red,), 0: (calls.reset,), 1: (calls.bright,)}
+        stream.stream.write('\033[31;;1m')
+        self.assertEqual([name for name, _, _ in calls.mock_calls], ['red', 'reset', 'bright'])
 
     def testCallWin32UsesLookup(self):
         listener = Mock()

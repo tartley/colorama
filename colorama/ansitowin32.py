@@ -218,6 +218,9 @@ class AnsiToWin32:
 
 
     def extract_params(self, command, paramstring):
+        if command == 'm':
+            # Each omitted SGR parameter defaults to a reset at that position.
+            return tuple(int(p or 0) for p in paramstring.split(';'))
         if command in 'Hf':
             params = tuple(int(p) if len(p) != 0 else 1 for p in paramstring.split(';'))
             while len(params) < 2:
@@ -227,7 +230,7 @@ class AnsiToWin32:
             params = tuple(int(p) for p in paramstring.split(';') if len(p) != 0)
             if len(params) == 0:
                 # defaults:
-                if command in 'JKm':
+                if command in 'JK':
                     params = (0,)
                 elif command in 'ABCD':
                     params = (1,)
