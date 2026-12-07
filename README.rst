@@ -65,6 +65,12 @@ Demo scripts in the source code repository print some colored text using
 ANSI sequences. Compare their output under Gnome-terminal's built in ANSI
 handling, versus on Windows Command-Prompt using Colorama:
 
+Run it now, within your browser:
+
+.. image:: https://env.now/badges/run-now.svg
+   :target: https://env.now/bash+python/gh/tartley/colorama?entrypoint=demos/demo01.py
+   :alt: Run now on env.now
+
 .. image:: https://github.com/tartley/colorama/raw/master/screenshots/ubuntu-demo.png
     :width: 661
     :height: 357
