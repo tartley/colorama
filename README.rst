@@ -67,7 +67,9 @@ handling, versus on Windows Command-Prompt using Colorama:
 
 Run it now, within your browser:
 
-https://env.now/bash+python/gh/tartley/colorama?entrypoint=demos/demo01.py
+.. image:: https://env.now/badges/run-now.svg
+   :target: https://env.now/bash+python/gh/tartley/colorama?entrypoint=demos/demo01.py
+   :alt: Run now on env.now
 
 .. image:: https://github.com/tartley/colorama/raw/master/screenshots/ubuntu-demo.png
     :width: 661
