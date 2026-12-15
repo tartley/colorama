@@ -46,6 +46,9 @@ class StreamWrapper:
     def write(self, text):
         self.__convertor.write(text)
 
+    def flush(self):
+        self.__convertor.flush()
+
     def isatty(self):
         stream = self.__wrapped
         if 'PYCHARM_HOSTED' in os.environ:
@@ -77,6 +80,9 @@ class AnsiToWin32:
     '''
     ANSI_CSI_RE = re.compile('\001?\033\\[((?:\\d|;)*)([a-zA-Z])\002?')   # Control Sequence Introducer
     ANSI_OSC_RE = re.compile('\001?\033\\]([^\a]*)(\a)\002?')             # Operating System Command
+    # An incomplete CSI sequence at the end of a write() call, e.g.
+    # when a caller writes an escape sequence in two chunks.
+    ANSI_INCOMPLETE_RE = re.compile('(?:\001?\033(?:\\[[0-9;]*)?|\001)$')
 
     def __init__(self, wrapped, convert=None, strip=None, autoreset=False):
         # The wrapped stream (normally sys.stdout or sys.stderr)
@@ -117,6 +123,9 @@ class AnsiToWin32:
 
         # are we wrapping stderr?
         self.on_stderr = self.wrapped is sys.stderr
+
+        # incomplete escape sequence buffered from a previous write()
+        self._buffer = ''
 
     def should_wrap(self):
         '''
@@ -174,7 +183,18 @@ class AnsiToWin32:
 
     def write(self, text):
         if self.strip or self.convert:
-            self.write_and_convert(text)
+            # Buffer an incomplete escape sequence at the end of the
+            # text so that a sequence split across write() calls is
+            # still stripped/converted once it is completed.
+            text = self._buffer + text
+            match = self.ANSI_INCOMPLETE_RE.search(text)
+            if match:
+                self._buffer = match.group()
+                text = text[:match.start()]
+            else:
+                self._buffer = ''
+            if text:
+                self.write_and_convert(text)
         else:
             self.wrapped.write(text)
             self.wrapped.flush()
@@ -262,7 +282,7 @@ class AnsiToWin32:
             start, end = match.span()
             text = text[:start] + text[end:]
             paramstring, command = match.groups()
-            if command == BEL:
+            if command == BEL and winterm:
                 if paramstring.count(";") == 1:
                     params = paramstring.split(";")
                     # 0 - change title and icon (we will only change title)
@@ -274,4 +294,9 @@ class AnsiToWin32:
 
 
     def flush(self):
+        if self._buffer:
+            # Emit a buffered incomplete sequence as-is rather than
+            # losing it.
+            self.wrapped.write(self._buffer)
+            self._buffer = ''
         self.wrapped.flush()
