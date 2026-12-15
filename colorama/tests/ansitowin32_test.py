@@ -237,6 +237,28 @@ class AnsiToWin32Test(TestCase):
                 stream.write(code)
             self.assertEqual(winterm.set_title.call_count, 2)
 
+    def testWriteStripsAnsiSplitAcrossWrites(self):
+        # An escape sequence split across write() calls must still be
+        # stripped once it is completed by a later write.
+        for chunks in [
+            ['\033[3', '1mred\033[0m'],
+            ['\033', '[31mred'],
+            ['red\033[', '0m plain'],
+        ]:
+            wrapped = StringIO()
+            stream = AnsiToWin32(wrapped, strip=True, convert=False)
+            for chunk in chunks:
+                stream.write(chunk)
+            self.assertNotIn('\033', wrapped.getvalue())
+
+    def testFlushEmitsBufferedIncompleteSequence(self):
+        wrapped = StringIO()
+        stream = AnsiToWin32(wrapped, strip=True, convert=False)
+        stream.write('abc\033[3')
+        self.assertEqual(wrapped.getvalue(), 'abc')
+        stream.stream.flush()
+        self.assertEqual(wrapped.getvalue(), 'abc\033[3')
+
     def test_native_windows_ansi(self):
         with ExitStack() as stack:
             def p(a, b):
