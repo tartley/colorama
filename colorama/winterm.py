@@ -28,7 +28,10 @@ class WinStyle:
 class WinTerm:
 
     def __init__(self):
-        self._default = win32.GetConsoleScreenBufferInfo(win32.STDOUT).wAttributes
+        self._default = (
+            win32.GetConsoleScreenBufferInfo(win32.STDOUT).wAttributes
+            or win32.GetConsoleScreenBufferInfo(win32.STDERR).wAttributes
+        )
         self.set_attrs(self._default)
         self._default_fore = self._fore
         self._default_back = self._back
@@ -49,7 +52,7 @@ class WinTerm:
 
     def reset_all(self, on_stderr=None):
         self.set_attrs(self._default)
-        self.set_console(attrs=self._default)
+        self.set_console(attrs=self._default, on_stderr=on_stderr)
         self._light = 0
 
     def fore(self, fore=None, light=False, on_stderr=False):
