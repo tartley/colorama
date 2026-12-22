@@ -45,6 +45,7 @@ class StreamWrapper:
 
     def write(self, text):
         self.__convertor.write(text)
+        return len(text)
 
     def isatty(self):
         stream = self.__wrapped
@@ -180,6 +181,7 @@ class AnsiToWin32:
             self.wrapped.flush()
         if self.autoreset:
             self.reset_all()
+        return len(text)
 
 
     def reset_all(self):

@@ -23,6 +23,13 @@ class StreamWrapperTest(TestCase):
         wrapper.write('hello')
         self.assertTrue(mockConverter.write.call_args, (('hello',), {}))
 
+    def testWriteReturnsLength(self):
+        # Like io.TextIOBase.write, return the number of characters
+        # written, so callers can use the return value of
+        # sys.stdout.write() after colorama wraps it.
+        wrapper = StreamWrapper(StringIO(), AnsiToWin32(StringIO()))
+        self.assertEqual(wrapper.write('hello'), 5)
+
     def testDelegatesContext(self):
         mockConverter = Mock()
         s = StringIO()
@@ -84,6 +91,12 @@ class AnsiToWin32Test(TestCase):
 
         self.assertFalse(stream.wrapped.write.called)
         self.assertEqual(stream.write_and_convert.call_args, (('abc',), {}))
+
+    def testWriteReturnsLength(self):
+        stream = AnsiToWin32(StringIO())
+        self.assertEqual(stream.write('abc'), 3)
+        stream.strip = True
+        self.assertEqual(stream.write('\033[31mabc\033[0m'), 12)
 
     def testWriteDoesNotStripAnsi(self):
         mockStdout = Mock()
