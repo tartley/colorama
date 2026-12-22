@@ -122,6 +122,42 @@ class WinTermTest(TestCase):
             ((mockWin32.STDERR, term.get_attrs()), {})
         )
 
+    @patch('colorama.winterm.win32')
+    def testInitFallsBackToStderr(self, mockWin32):
+        mockOut = Mock(wAttributes=0)
+        mockErr = Mock(wAttributes=7 + 6 * 16 + 8)
+        mockWin32.GetConsoleScreenBufferInfo.side_effect = (
+            lambda stream_id: mockOut if stream_id == mockWin32.STDOUT else mockErr
+        )
+        term = WinTerm()
+        self.assertEqual(term._fore, 7)
+        self.assertEqual(term._back, 6)
+        self.assertEqual(term._style, 8)
+
+        term.fore(WinColor.RED, on_stderr=True)
+        term.fore(on_stderr=True)
+        self.assertEqual(
+            [call.args for call in mockWin32.SetConsoleTextAttribute.call_args_list],
+            [
+                (mockWin32.STDERR, WinColor.RED + 6 * 16 + 8),
+                (mockWin32.STDERR, 7 + 6 * 16 + 8),
+            ],
+        )
+
+    @patch('colorama.winterm.win32')
+    def testResetAllOnStderr(self, mockWin32):
+        mockAttr = Mock(wAttributes=1 + 2 * 16 + 8)
+        mockWin32.GetConsoleScreenBufferInfo.return_value = mockAttr
+        term = WinTerm()
+        term.fore(WinColor.RED, on_stderr=True)
+
+        term.reset_all(on_stderr=True)
+
+        self.assertEqual(
+            mockWin32.SetConsoleTextAttribute.call_args,
+            ((mockWin32.STDERR, 1 + 2 * 16 + 8), {}),
+        )
+
 
 if __name__ == '__main__':
     main()
