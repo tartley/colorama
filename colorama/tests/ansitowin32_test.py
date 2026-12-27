@@ -208,6 +208,12 @@ class AnsiToWin32Test(TestCase):
         for datum, expected in data.items():
             self.assertEqual(stream.extract_params('m', datum), expected)
 
+        for command in ('H', 'f'):
+            self.assertEqual(stream.extract_params(command, ''), (1, 1))
+            self.assertEqual(stream.extract_params(command, '5'), (5, 1))
+            self.assertEqual(stream.extract_params(command, '5;10'), (5, 10))
+            self.assertEqual(stream.extract_params(command, '5;10;20'), (5, 10))
+
     def testCallWin32UsesLookup(self):
         listener = Mock()
         stream = AnsiToWin32(listener)
