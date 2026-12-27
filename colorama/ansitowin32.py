@@ -219,7 +219,7 @@ class AnsiToWin32:
 
     def extract_params(self, command, paramstring):
         if command in 'Hf':
-            params = tuple(int(p) if len(p) != 0 else 1 for p in paramstring.split(';'))
+            params = tuple(int(p) if len(p) != 0 else 1 for p in paramstring.split(';'))[:2]
             while len(params) < 2:
                 # defaults:
                 params = params + (1,)
