@@ -137,6 +137,11 @@ class AnsiToWin32Test(TestCase):
             'abc\033[Adef',
             'abc\033[0Gdef',
             'abc\033[1;20;128Hdef',
+            'abc\033[?25ldef',      # hide cursor (private parameter)
+            'abc\033[?25hdef',      # show cursor
+            'abc\033[?1049hdef',  # alternate screen
+            'abc\033[?2004hdef',  # bracketed paste
+            'abc\033[>4;1mdef',   # private '>' prefix
         ]
         for datum in data:
             stream.wrapped.write.reset_mock()
@@ -145,6 +150,19 @@ class AnsiToWin32Test(TestCase):
                [args[0] for args in stream.wrapped.write.call_args_list],
                [ ('abc',), ('def',) ]
             )
+
+    def testPrivateCsiSequencesAreNotConverted(self):
+        # Private-parameter sequences have no win32 equivalent: stripping
+        # them must not attempt a conversion (or crash parsing '?25').
+        stream = AnsiToWin32(Mock())
+        stream.convert = True
+        stream.call_win32 = Mock()
+        stream.write_and_convert('abc\033[?25ldef')
+        self.assertFalse(stream.call_win32.called)
+        self.assertEqual(
+            [args[0] for args in stream.wrapped.write.call_args_list],
+            [('abc',), ('def',)]
+        )
 
     def testWriteAndConvertSkipsEmptySnippets(self):
         stream = AnsiToWin32(Mock())

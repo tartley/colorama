@@ -75,7 +75,9 @@ class AnsiToWin32:
     sequences from the text, and if outputting to a tty, will convert them into
     win32 function calls.
     '''
-    ANSI_CSI_RE = re.compile('\001?\033\\[((?:\\d|;)*)([a-zA-Z])\002?')   # Control Sequence Introducer
+    # Control Sequence Introducer, including an optional private-parameter
+    # prefix ('<', '=', '>' or '?', e.g. ESC[?25l to hide the cursor)
+    ANSI_CSI_RE = re.compile('\001?\033\\[([<=>?]?(?:\\d|;)*)([a-zA-Z])\002?')
     ANSI_OSC_RE = re.compile('\001?\033\\]([^\a]*)(\a)\002?')             # Operating System Command
 
     def __init__(self, wrapped, convert=None, strip=None, autoreset=False):
@@ -212,7 +214,9 @@ class AnsiToWin32:
 
 
     def convert_ansi(self, paramstring, command):
-        if self.convert:
+        # Private-parameter sequences (e.g. ESC[?25l) have no win32
+        # equivalent; they are stripped above and not converted.
+        if self.convert and paramstring[:1] not in ('<', '=', '>', '?'):
             params = self.extract_params(command, paramstring)
             self.call_win32(command, params)
 
