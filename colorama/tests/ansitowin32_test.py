@@ -137,8 +137,8 @@ class AnsiToWin32Test(TestCase):
             'abc\033[Adef',
             'abc\033[0Gdef',
             'abc\033[1;20;128Hdef',
-            'abc\033[?25ldef',    # hide cursor (private parameter)
-            'abc\033[?25hdef',    # show cursor
+            'abc\033[?25ldef',      # hide cursor (private parameter)
+            'abc\033[?25hdef',      # show cursor
             'abc\033[?1049hdef',  # alternate screen
             'abc\033[?2004hdef',  # bracketed paste
             'abc\033[>4;1mdef',   # private '>' prefix
