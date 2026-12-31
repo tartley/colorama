@@ -32,7 +32,9 @@ class StreamWrapper:
         # special method lookup bypasses __getattr__/__getattribute__, see
         # https://stackoverflow.com/questions/12632894/why-doesnt-getattr-work-with-exit
         # thus, contextlib magic methods are not proxied via __getattr__
-        return self.__wrapped.__enter__(*args, **kwargs)
+        entered = self.__wrapped.__enter__(*args, **kwargs)
+        # Keep writes going through the converter when a stream returns itself.
+        return self if entered is self.__wrapped else entered
 
     def __exit__(self, *args, **kwargs):
         return self.__wrapped.__exit__(*args, **kwargs)

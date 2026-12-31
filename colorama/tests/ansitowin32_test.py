@@ -24,11 +24,18 @@ class StreamWrapperTest(TestCase):
         self.assertTrue(mockConverter.write.call_args, (('hello',), {}))
 
     def testDelegatesContext(self):
-        mockConverter = Mock()
         s = StringIO()
-        with StreamWrapper(s, mockConverter) as fp:
-            fp.write('hello')
+        stream = AnsiToWin32(s, convert=False, strip=True).stream
+        with stream as fp:
+            fp.write('\033[31mhello\033[0m')
+            self.assertEqual(s.getvalue(), 'hello')
         self.assertTrue(s.closed)
+
+    def testDelegatesDistinctContextValue(self):
+        stream = MagicMock()
+        with StreamWrapper(stream, None) as fp:
+            self.assertIs(fp, stream.__enter__.return_value)
+        stream.__exit__.assert_called_once_with(None, None, None)
 
     def testProxyNoContextManager(self):
         mockStream = MagicMock()
